@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     AI_CONFIDENCE_THRESHOLD: float = 0.15   # Min confidence to surface diagnosis
     AI_MODEL_VERSION: str = "vitabot-lstm-v3.4"
     MAX_DIAGNOSES_RETURNED: int = 5
+    ANTHROPIC_API_KEY: str = ""             # Set in .env to enable Claude-powered analysis
+    OPENAI_API_KEY: str = ""
+    AI_MODEL_ENDPOINT: str = ""             # Self-hosted model endpoint URL
+    AI_MODEL_API_KEY: str = ""
 
     # ── M2M / Client Credentials ──────────────────────────────────
     CLIENT_TOKEN_EXPIRE_MINUTES: int = 60

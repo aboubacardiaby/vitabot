@@ -117,7 +117,7 @@ class UserUpdate(BaseModel):
 # ─────────────────────────── Patient ─────────────────────────────────────────
 
 class PatientCreate(BaseModel):
-    mrn: str = Field(..., min_length=4, max_length=32)
+    mrn: Optional[str] = Field(None, min_length=4, max_length=32)  # auto-generated if omitted
     first_name: str = Field(..., min_length=1, max_length=64)
     last_name: str = Field(..., min_length=1, max_length=64)
     date_of_birth: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")  # YYYY-MM-DD

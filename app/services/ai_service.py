@@ -10,12 +10,15 @@ The service interface remains identical.
 """
 
 from __future__ import annotations
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Tuple
 import math
 
 from app.core.config import settings
+
+logger = logging.getLogger("vitabot.ai")
 
 
 # ── Vital reference ranges (adult) ───────────────────────────────────────────
@@ -396,6 +399,20 @@ def run_analysis(vital_data: dict) -> AnalysisOutput:
     Returns an AnalysisOutput with differentials, feature attributions,
     and evidence-based recommendations.
     """
+    patient_id = vital_data.get("patient_id", "unknown")
+
+    logger.info(
+        "AI inference requested | patient=%s HR=%.0f SpO2=%.1f%% BP=%s/%s Temp=%.1f°F RR=%.0f Gluc=%.0f",
+        patient_id,
+        vital_data.get("heart_rate") or 0,
+        vital_data.get("spo2") or 0,
+        f"{vital_data['systolic_bp']:.0f}" if vital_data.get("systolic_bp") else "—",
+        f"{vital_data['diastolic_bp']:.0f}" if vital_data.get("diastolic_bp") else "—",
+        vital_data.get("body_temp_f") or 0,
+        vital_data.get("respiratory_rate") or 0,
+        vital_data.get("blood_glucose") or 0,
+    )
+
     start = time.perf_counter()
 
     snap = VitalSnapshot(**{k: vital_data.get(k) for k in VitalSnapshot.__dataclass_fields__})
@@ -408,6 +425,30 @@ def run_analysis(vital_data: dict) -> AnalysisOutput:
     recommendations = _build_recommendations(snap, diagnoses)
 
     elapsed = (time.perf_counter() - start) * 1000
+
+    if diagnoses:
+        top = diagnoses[0]
+        logger.info(
+            "AI inference complete | patient=%s model=%s confidence=%.0f%% duration=%.2fms "
+            "differentials=%d top='%s'(%.0f%%) action=%s recommendations=%d",
+            patient_id,
+            settings.AI_MODEL_VERSION,
+            model_conf * 100,
+            elapsed,
+            len(diagnoses),
+            top.name,
+            top.confidence * 100,
+            top.action,
+            len(recommendations),
+        )
+    else:
+        logger.info(
+            "AI inference complete | patient=%s model=%s confidence=0%% duration=%.2fms "
+            "differentials=0 (all vitals within normal range)",
+            patient_id,
+            settings.AI_MODEL_VERSION,
+            elapsed,
+        )
 
     return AnalysisOutput(
         differentials=[

@@ -1,6 +1,7 @@
 """VitaBot — Patient Endpoints"""
 
-import uuid, hashlib
+import uuid, hashlib, secrets
+from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,13 @@ router = APIRouter(prefix="/patients", tags=["Patients"])
 
 def _mrn_hash(mrn: str) -> str:
     return hashlib.sha256(mrn.encode()).hexdigest()
+
+
+def _generate_mrn() -> str:
+    """Generate a unique MRN: VB-YYYY-XXXXXX (e.g. VB-2026-A3F9C1)."""
+    year = datetime.utcnow().year
+    suffix = secrets.token_hex(3).upper()
+    return f"VB-{year}-{suffix}"
 
 
 def _to_detail(p: Patient) -> PatientDetail:
@@ -47,17 +55,29 @@ async def create_patient(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_physician_or_above),
 ):
-    """Register a new patient. All PHI is encrypted before storage."""
-    mrn_h = _mrn_hash(body.mrn)
-    existing = await db.execute(select(Patient).where(Patient.mrn_hash == mrn_h))
-    if existing.scalar_one_or_none():
-        raise HTTPException(status_code=409, detail="Patient with this MRN already exists.")
+    """Register a new patient. MRN is auto-generated if not provided. All PHI is encrypted before storage."""
+    # Auto-generate a unique MRN if not supplied, retrying on collision
+    if body.mrn:
+        mrn = body.mrn
+        mrn_h = _mrn_hash(mrn)
+        existing = await db.execute(select(Patient).where(Patient.mrn_hash == mrn_h))
+        if existing.scalar_one_or_none():
+            raise HTTPException(status_code=409, detail="Patient with this MRN already exists.")
+    else:
+        for _ in range(10):
+            mrn = _generate_mrn()
+            mrn_h = _mrn_hash(mrn)
+            existing = await db.execute(select(Patient).where(Patient.mrn_hash == mrn_h))
+            if not existing.scalar_one_or_none():
+                break
+        else:
+            raise HTTPException(status_code=500, detail="Could not generate a unique MRN. Please try again.")
 
     from datetime import datetime, timezone
     patient = Patient(
         id=str(uuid.uuid4()),
         mrn_hash=mrn_h,
-        mrn_encrypted=encrypt_phi(body.mrn),
+        mrn_encrypted=encrypt_phi(mrn),
         first_name_enc=encrypt_phi(body.first_name),
         last_name_enc=encrypt_phi(body.last_name),
         dob_encrypted=encrypt_phi(body.date_of_birth),

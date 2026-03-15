@@ -2,7 +2,12 @@
   "permissions": {
     "allow": [
       "Bash(start:*)",
-      "Bash(head:*)"
+      "Bash(head:*)",
+      "Bash(pip3 install fastapi uvicorn[standard] sqlalchemy aiosqlite pydantic pydantic-settings python-jose[cryptography] bcrypt cryptography)",
+      "Bash(python3.13 -m venv .venv)",
+      "Bash(.venv/bin/pip install fastapi \"uvicorn[standard]\" sqlalchemy aiosqlite pydantic pydantic-settings \"python-jose[cryptography]\" bcrypt cryptography)",
+      "Bash(curl -s http://localhost:8000/health)",
+      "Bash(kill %1)"
     ]
   }
 }

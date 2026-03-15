@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitaBot &mdash; AI Medical Monitoring System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ========== LOGIN OVERLAY ========== -->
+<div class="login-overlay" id="loginOverlay" style="display:none">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon"></div>
+      VitaBot
+    </div>
+    <div class="login-subtitle">AI Medical Monitoring System &middot; Secure Access</div>
+
+    <!-- Tab switcher -->
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-signin" onclick="switchAuthTab('signin')">Sign In</div>
+      <div class="auth-tab"        id="tab-register" onclick="switchAuthTab('register')">Register</div>
+    </div>
+
+    <!-- Sign In Panel -->
+    <div class="login-panel active" id="panel-signin">
+      <div class="login-field">
+        <label class="login-label" for="loginUsername">Username</label>
+        <input class="login-input" id="loginUsername" type="text" autocomplete="username" placeholder="e.g. dr.patel">
+      </div>
+      <div class="login-field">
+        <label class="login-label" for="loginPassword">Password</label>
+        <input class="login-input" id="loginPassword" type="password" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;">
+      </div>
+      <button class="login-btn" id="loginBtn" onclick="doLogin()">Sign In</button>
+      <div class="login-error" id="loginError"></div>
+      <div class="login-link">No account? <span onclick="switchAuthTab('register')">Register here</span></div>
+    </div>
+
+    <!-- Register Panel -->
+    <div class="login-panel" id="panel-register">
+      <div class="login-row">
+        <div class="login-field">
+          <label class="login-label" for="reg-fullname">Full Name *</label>
+          <input class="login-input" id="reg-fullname" type="text" autocomplete="name" placeholder="Dr. Jane Smith">
+        </div>
+        <div class="login-field">
+          <label class="login-label" for="reg-username">Username *</label>
+          <input class="login-input" id="reg-username" type="text" autocomplete="username" placeholder="dr.smith">
+        </div>
+      </div>
+      <div class="login-field">
+        <label class="login-label" for="reg-email">Email *</label>
+        <input class="login-input" id="reg-email" type="email" autocomplete="email" placeholder="jane.smith@hospital.org">
+      </div>
+      <div class="login-field">
+        <label class="login-label" for="reg-password">Password *</label>
+        <input class="login-input" id="reg-password" type="password" autocomplete="new-password" placeholder="Min 12 chars, uppercase, digit, symbol"
+               oninput="updatePwStrength(this.value)">
+        <div class="pw-strength-bar"><div class="pw-strength-fill" id="pw-fill"></div></div>
+        <div class="login-hint" id="pw-hint">Must be 12+ chars with uppercase, digit, and special character</div>
+      </div>
+      <div class="login-row">
+        <div class="login-field">
+          <label class="login-label" for="reg-role">Role *</label>
+          <select class="login-select" id="reg-role">
+            <option value="viewer">Viewer</option>
+            <option value="nurse">Nurse</option>
+            <option value="technician">Technician</option>
+            <option value="physician">Physician</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="login-field">
+          <label class="login-label" for="reg-dept">Department</label>
+          <input class="login-input" id="reg-dept" type="text" placeholder="e.g. Cardiology">
+        </div>
+      </div>
+      <div class="login-field">
+        <label class="login-label" for="reg-license">License / Badge No.</label>
+        <input class="login-input" id="reg-license" type="text" placeholder="Optional">
+      </div>
+      <button class="login-btn" id="registerBtn" onclick="doRegister()">Create Account</button>
+      <div class="login-error"   id="registerError"></div>
+      <div class="login-success" id="registerSuccess"></div>
+      <div class="login-link">Already have an account? <span onclick="switchAuthTab('signin')">Sign in</span></div>
+    </div>
+
+    <div class="login-notice">
+      &#x1F512; HIPAA-compliant &middot; AES-256 encrypted &middot; All access is audit-logged<br>
+      &#x2695;&#xFE0F; AI outputs are advisory &mdash; clinical judgment remains with the physician
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- ========== HEADER ========== -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon"></div>
+      VitaBot
+    </div>
+    <div class="logo-pulse"></div>
+    <div class="header-sep"></div>
+    <div class="patient-badge">
+      <span>&#x1F3E5;</span>
+      <span class="name" id="patientName">No Patient Selected</span>
+      <span class="meta" id="patientMeta">&bull; Select a patient from the queue</span>
+    </div>
+    <div class="header-right">
+      <div class="status-chip live"><div class="dot"></div>Live Monitoring</div>
+      <div class="status-chip secure"><div class="dot"></div>HIPAA Encrypted</div>
+      <div class="skin-switcher">
+        <button class="skin-btn active" id="skin-midnight" onclick="setSkin('midnight')">&#x263D; Midnight</button>
+        <button class="skin-btn" id="skin-daylight" onclick="setSkin('daylight')">&#x2600; Daylight</button>
+      </div>
+      <button class="btn" onclick="triggerAlert()">&#x26A0; Notify Physician</button>
+      <button class="btn btn-logout" onclick="doLogout()">&#x23FB; Logout</button>
+    </div>
+  </header>
+
+  <!-- ========== SIDEBAR ========== -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigation</div>
+      <div class="nav-item active">&#x1F4CA; Patient Dashboard</div>
+      <div class="nav-item" onclick="openTrendAnalysis()">&#x1F4C8; Trend Analysis</div>
+      <div class="nav-item" onclick="openMedLog()">&#x1F4CB; Medication Log</div>
+      <div class="nav-item" onclick="openPatientRecords()">&#x1F4C1; Patient Records</div>
+      <div class="nav-item">&#x1F916; Robot Status</div>
+      <div class="nav-item" onclick="openAuditTrail()">&#x1F6E1; Audit Trail</div>
+      <div class="nav-item" onclick="location.href='/admin.html'">&#x1F6E1; Admin Console</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Patient Queue</div>
+      <button class="sidebar-add-btn" onclick="openAddPatientModal()">&#xFF0B; Register Patient</button>
+      <div id="patientQueue">
+        <div class="empty-state">Loading patients&hellip;</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Robot Subsystems</div>
+      <div id="robotSubsystems">
+        <div class="nav-item"><span style="color:var(--text-muted)">&#x25CF;</span>&nbsp; Sensor Array</div>
+        <div class="nav-item"><span style="color:var(--text-muted)">&#x25CF;</span>&nbsp; AI Engine</div>
+        <div class="nav-item"><span style="color:var(--text-muted)">&#x25CF;</span>&nbsp; Data Encryption</div>
+        <div class="nav-item"><span style="color:var(--text-muted)">&#x25CF;</span>&nbsp; Mobility System</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ========== MAIN ========== -->
+  <main>
+    <div>
+      <div class="section-title">Real-Time Vital Signs
+        <button class="record-vitals-btn" onclick="openRecordVitals()">&#xFF0B; Record Vitals</button>
+      </div>
+      <div class="vitals-grid" id="vitalsGrid">
+        <div class="vital-card" id="card-hr">
+          <div class="vital-label">Heart Rate</div>
+          <div class="vital-trend trend-stable" id="trend-hr">&rarr;</div>
+          <div class="vital-value" id="val-hr">&mdash;</div>
+          <div class="vital-unit">bpm</div>
+          <canvas class="sparkline" id="spark-hr"></canvas>
+        </div>
+        <div class="vital-card" id="card-spo2">
+          <div class="vital-label">SpO&#x2082; Saturation</div>
+          <div class="vital-trend trend-stable" id="trend-spo2">&rarr;</div>
+          <div class="vital-value" id="val-spo2">&mdash;</div>
+          <div class="vital-unit">%</div>
+          <canvas class="sparkline" id="spark-spo2"></canvas>
+        </div>
+        <div class="vital-card" id="card-bp">
+          <div class="vital-label">Blood Pressure</div>
+          <div class="vital-trend trend-stable" id="trend-bp">&rarr;</div>
+          <div class="vital-value" id="val-bp" style="font-size:22px;padding-top:5px">&mdash;/&mdash;</div>
+          <div class="vital-unit">mmHg</div>
+          <canvas class="sparkline" id="spark-bp"></canvas>
+        </div>
+        <div class="vital-card" id="card-temp">
+          <div class="vital-label">Body Temperature</div>
+          <div class="vital-trend trend-stable" id="trend-temp">&rarr;</div>
+          <div class="vital-value" id="val-temp">&mdash;</div>
+          <div class="vital-unit">&deg;F</div>
+          <canvas class="sparkline" id="spark-temp"></canvas>
+        </div>
+        <div class="vital-card" id="card-rr">
+          <div class="vital-label">Respiratory Rate</div>
+          <div class="vital-trend trend-stable" id="trend-rr">&rarr;</div>
+          <div class="vital-value" id="val-rr">&mdash;</div>
+          <div class="vital-unit">breaths/min</div>
+          <canvas class="sparkline" id="spark-rr"></canvas>
+        </div>
+        <div class="vital-card" id="card-glu">
+          <div class="vital-label">Blood Glucose</div>
+          <div class="vital-trend trend-stable" id="trend-glu">&rarr;</div>
+          <div class="vital-value" id="val-glu">&mdash;</div>
+          <div class="vital-unit">mg/dL</div>
+          <canvas class="sparkline" id="spark-glu"></canvas>
+        </div>
+        <div class="vital-card" id="card-map">
+          <div class="vital-label">Mean Arterial Pressure</div>
+          <div class="vital-trend trend-stable" id="trend-map">&rarr;</div>
+          <div class="vital-value" id="val-map">&mdash;</div>
+          <div class="vital-unit">mmHg</div>
+          <canvas class="sparkline" id="spark-map"></canvas>
+        </div>
+        <div class="vital-card" id="card-pain">
+          <div class="vital-label">Pain Score (Self-Report)</div>
+          <div class="vital-trend trend-stable" id="trend-pain">&rarr;</div>
+          <div class="vital-value" id="val-pain">&mdash;</div>
+          <div class="vital-unit">/ 10 VAS</div>
+          <canvas class="sparkline" id="spark-pain"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ECG Waveform -->
+    <div class="waveform-card">
+      <div class="waveform-header">
+        <div class="waveform-title">&#x26A1; ECG &mdash; Lead II Waveform</div>
+        <div class="waveform-meta" id="ecgMeta">Awaiting patient selection&hellip;</div>
+      </div>
+      <canvas id="ecgCanvas"></canvas>
+    </div>
+
+    <!-- AI Analysis -->
+    <div class="ai-panel">
+      <div class="ai-panel-header">
+        <div style="font-family:var(--font-head);font-weight:700;font-size:15px">AI Clinical Analysis</div>
+        <div class="ai-badge">VitaBot AI v3.4</div>
+        <div id="aiHeaderMeta" style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">
+          Awaiting data&hellip;
+        </div>
+      </div>
+      <div class="ai-panel-body">
+        <div class="section-title">Differential Considerations</div>
+        <div class="diagnosis-list" id="diagnosisList">
+          <div class="empty-state" style="text-align:left;padding:0">
+            Select a patient to load AI analysis.
+          </div>
+        </div>
+
+        <div class="transparency-box">
+          <div class="transparency-title">&#x1F50D; Explainability &mdash; Top Contributing Features</div>
+          <div class="feature-table" id="featureTable">
+            <div class="feat-name" style="color:var(--text-muted)">No data yet</div>
+            <div class="feat-bar-wrap"><div class="feat-bar" style="width:0%"></div></div>
+          </div>
+          <div id="featureMethod" style="margin-top:10px;font-size:10px;font-family:var(--font-mono);color:var(--text-muted)">
+            Method: Gradient-weighted SHAP + temporal LSTM attribution
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          <div class="disclaimer-icon">&#x2695;&#xFE0F;</div>
+          <div>
+            <strong>Clinical Decision Support Only.</strong> All findings, differential considerations, and recommendations generated by VitaBot AI are <strong>advisory in nature</strong> and must be reviewed, validated, and acted upon solely by a licensed, qualified healthcare professional. VitaBot does not diagnose, prescribe, or replace clinical judgment. Final care decisions remain entirely the responsibility of the attending physician and care team.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Robot Architecture -->
+    <div class="arch-card">
+      <div class="section-title">VitaBot System Architecture</div>
+      <div class="arch-layers">
+        <div class="arch-layer">
+          <div class="layer-icon">&#x1F52C;</div>
+          <div>
+            <div class="layer-name">Sensor Layer</div>
+            <div class="layer-desc">12-lead ECG &middot; Pulse oximetry &middot; NIBP cuff &middot; Thermometer &middot; Glucometer &middot; Respiratory inductance plethysmography</div>
+          </div>
+        </div>
+        <div class="layer-arrow">&darr; Raw signal stream (encrypted, 250 Hz)</div>
+        <div class="arch-layer">
+          <div class="layer-icon">&#x2699;&#xFE0F;</div>
+          <div>
+            <div class="layer-name">Signal Processing Unit</div>
+            <div class="layer-desc">Noise filtering &middot; Artifact rejection &middot; Waveform segmentation &middot; Feature extraction</div>
+          </div>
+        </div>
+        <div class="layer-arrow">&darr; Structured feature vectors</div>
+        <div class="arch-layer">
+          <div class="layer-icon">&#x1F9E0;</div>
+          <div>
+            <div class="layer-name">AI Inference Engine</div>
+            <div class="layer-desc">Temporal LSTM + Transformer ensemble &middot; SHAP explainability &middot; Uncertainty quantification &middot; Bias audit module</div>
+          </div>
+        </div>
+        <div class="layer-arrow">&darr; Ranked differentials + feature attributions</div>
+        <div class="arch-layer">
+          <div class="layer-icon">&#x1F6E1;&#xFE0F;</div>
+          <div>
+            <div class="layer-name">Ethics &amp; Safety Gate</div>
+            <div class="layer-desc">Confidence thresholding &middot; Mandatory disclaimer injection &middot; Human-in-the-loop escalation &middot; Audit log write</div>
+          </div>
+        </div>
+        <div class="layer-arrow">&darr; Validated output</div>
+        <div class="arch-layer">
+          <div class="layer-icon">&#x1F469;&#x200D;&#x2695;&#xFE0F;</div>
+          <div>
+            <div class="layer-name">Clinician Interface</div>
+            <div class="layer-desc">Real-time dashboard &middot; EHR integration &middot; Alert routing &middot; Physician override logging</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========== ASIDE ========== -->
+  <aside>
+    <!-- Security & Privacy -->
+    <div class="security-card">
+      <div class="security-header">&#x1F6E1; Privacy &amp; Data Security</div>
+      <div class="security-body">
+        <div class="security-row"><span class="key">Encryption</span><span class="val enc">AES-256 at rest/transit</span></div>
+        <div class="security-row"><span class="key">Auth</span><span class="val ok">MFA Active</span></div>
+        <div class="security-row"><span class="key">HIPAA Compliance</span><span class="val ok">Verified</span></div>
+        <div class="security-row"><span class="key">GDPR</span><span class="val ok">Compliant</span></div>
+        <div class="security-row"><span class="key">Data Residency</span><span class="val info">On-premise only</span></div>
+        <div class="security-row"><span class="key">De-identification</span><span class="val ok">Auto-enabled</span></div>
+        <div class="security-row"><span class="key">Session Timeout</span><span class="val info">8 min idle</span></div>
+        <div class="security-row"><span class="key">Access Log</span><span class="val ok">Immutable</span></div>
+        <div class="security-row" id="apiStatusRow"><span class="key">API Status</span><span class="val info" id="apiStatusVal">Connecting&hellip;</span></div>
+      </div>
+    </div>
+
+    <!-- Treatment Recommendations -->
+    <div>
+      <div class="section-title">Suggested Interventions</div>
+      <div class="reco-list" id="recoList">
+        <div class="empty-state" style="text-align:left;padding:0;font-family:var(--font-mono)">
+          No recommendations yet.
+        </div>
+      </div>
+    </div>
+
+    <!-- Ethical Principles -->
+    <div class="ethics-card">
+      <div class="ethics-header">&#x2696;&#xFE0F; Embedded Ethical Principles</div>
+      <div class="ethics-body">
+        <div class="ethics-principle">
+          <div class="e-icon">&#x1F91D;</div>
+          <div class="e-text"><strong>Human Primacy:</strong> AI supports, never replaces. All outputs require physician validation before any clinical action.</div>
+        </div>
+        <div class="ethics-principle">
+          <div class="e-icon">&#x1F512;</div>
+          <div class="e-text"><strong>Privacy by Design:</strong> Data minimization, on-premise storage, end-to-end encryption, granular consent management.</div>
+        </div>
+        <div class="ethics-principle">
+          <div class="e-icon">&#x1F50D;</div>
+          <div class="e-text"><strong>Transparency:</strong> Every suggestion includes full reasoning, feature attribution, confidence scores, and evidence citations.</div>
+        </div>
+        <div class="ethics-principle">
+          <div class="e-icon">&#x2696;&#xFE0F;</div>
+          <div class="e-text"><strong>Fairness:</strong> Model audited quarterly for demographic bias across age, sex, ethnicity.</div>
+        </div>
+        <div class="ethics-principle">
+          <div class="e-icon">&#x1F4CB;</div>
+          <div class="e-text"><strong>Accountability:</strong> All AI outputs and clinician overrides are immutably logged with timestamps.</div>
+        </div>
+        <div class="ethics-principle">
+          <div class="e-icon">&#x1F6AB;</div>
+          <div class="e-text"><strong>No Autonomous Action:</strong> VitaBot cannot administer drugs or modify care plans without physician authorization.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div>
+      <div class="section-title">System Activity Log</div>
+      <div class="log-list" id="activityLog"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- ========== ADD PATIENT MODAL ========== -->
+<div id="addPatientModal" class="mgmt-overlay" style="display:none">
+  <div class="mgmt-card">
+    <div class="mgmt-header">
+      <span>Register New Patient</span>
+      <button class="mgmt-close" onclick="closeModal('addPatientModal')">&#x2715;</button>
+    </div>
+    <div class="mgmt-body">
+      <div class="mgmt-row">
+        <div class="mgmt-field">
+          <label class="mgmt-label">MRN *</label>
+          <input class="mgmt-input" id="ap-mrn" type="text" placeholder="e.g. MRN-2043-TH">
+        </div>
+        <div class="mgmt-field">
+          <label class="mgmt-label">Sex *</label>
+          <select class="mgmt-select" id="ap-sex">
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+            <option value="O">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="mgmt-row">
+        <div class="mgmt-field">
+          <label class="mgmt-label">First Name *</label>
+          <input class="mgmt-input" id="ap-first" type="text" placeholder="First name">
+        </div>
+        <div class="mgmt-field">
+          <label class="mgmt-label">Last Name *</label>
+          <input class="mgmt-input" id="ap-last" type="text" placeholder="Last name">
+        </div>
+      </div>
+      <div class="mgmt-row">
+        <div class="mgmt-field">
+          <label class="mgmt-label">Date of Birth *</label>
+          <input class="mgmt-input" id="ap-dob" type="date">
+        </div>
+        <div class="mgmt-field">
+          <label class="mgmt-label">Department / Ward</label>
+          <input class="mgmt-input" id="ap-ward" type="text" placeholder="e.g. 4B, ICU">
+        </div>
+      </div>
+      <div class="mgmt-row">
+        <div class="mgmt-field">
+          <label class="mgmt-label">Bed Number</label>
+          <input class="mgmt-input" id="ap-bed" type="text" placeholder="e.g. 12">
+        </div>
+        <div class="mgmt-field" style="justify-content:flex-end;padding-bottom:2px">
+          <label class="mgmt-check">
+            <input type="checkbox" id="ap-consent">
+            Patient consent signed
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="mgmt-error" id="ap-error"></div>
+    <div class="mgmt-footer">
+      <button class="mgmt-btn-cancel" onclick="closeModal('addPatientModal')">Cancel</button>
+      <button class="mgmt-btn-submit" id="ap-submit" onclick="submitAddPatient()">Register Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== EDIT PATIENT MODAL ========== -->
+<div id="editPatientModal" class="mgmt-overlay" style="display:none">
+  <div class="mgmt-card" style="width:420px">
+    <div class="mgmt-header">
+      <span>Edit Patient &mdash; <span id="ep-title" style="color:var(--teal)"></span></span>
+      <button class="mgmt-close" onclick="closeModal('editPatientModal')">&#x2715;</button>
+    </div>
+    <div class="mgmt-body">
+      <div class="mgmt-row">
+        <div class="mgmt-field">
+          <label class="mgmt-label">Ward</label>
+          <input class="mgmt-input" id="ep-ward" type="text" placeholder="e.g. 4B">
+        </div>
+        <div class="mgmt-field">
+          <label class="mgmt-label">Bed Number</label>
+          <input class="mgmt-input" id="ep-bed" type="text" placeholder="e.g. 12">
+        </div>
+      </div>
+      <label class="mgmt-check">
+        <input type="checkbox" id="ep-consent">
+        Consent on file (signed by patient)
+      </label>
+    </div>
+    <div class="mgmt-error" id="ep-error"></div>
+    <div class="mgmt-footer">
+      <button class="mgmt-btn-cancel" onclick="closeModal('editPatientModal')">Cancel</button>
+      <button class="mgmt-btn-submit" id="ep-submit" onclick="submitEditPatient()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== DISCHARGE PATIENT MODAL ========== -->
+<div id="dischargeModal" class="mgmt-overlay" style="display:none">
+  <div class="mgmt-card" style="width:400px">
+    <div class="mgmt-header">
+      <span style="color:var(--yellow)">&#x26A0; Discharge Patient</span>
+      <button class="mgmt-close" onclick="closeModal('dischargeModal')">&#x2715;</button>
+    </div>
+    <div class="mgmt-body">
+      <p style="font-size:13px;color:var(--text-dim);line-height:1.6">
+        Discharge <strong id="discharge-name" style="color:var(--text)"></strong>?
+        The patient will be marked inactive and a discharge timestamp will be recorded.
+      </p>
+      <div class="mgmt-field">
+        <label class="mgmt-label">Discharge Notes (optional)</label>
+        <textarea class="mgmt-textarea" id="discharge-notes" placeholder="Reason for discharge, follow-up instructions&hellip;"></textarea>
+      </div>
+    </div>
+    <div class="mgmt-error" id="discharge-error"></div>
+    <div class="mgmt-footer">
+      <button class="mgmt-btn-cancel" onclick="closeModal('dischargeModal')">Cancel</button>
+      <button class="mgmt-btn-danger" id="discharge-submit" onclick="executeDischarge()">Confirm Discharge</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PATIENT RECORDS MODAL ========== -->
+<div id="patientRecordsModal" class="rec-overlay" style="display:none">
+  <div class="rec-modal">
+    <div class="rec-header">
+      <div>
+        <div class="rec-title">&#x1F4C1; Patient Records</div>
+        <div class="rec-subtitle" id="rec-patient-subtitle">Select a patient to view records</div>
+      </div>
+      <button class="rec-close" onclick="closePatientRecords()">&#x2715;</button>
+    </div>
+    <div class="rec-tabs">
+      <div class="rec-tab active" id="rec-tab-demo"    onclick="switchRecordsTab('demo',   this)">Demographics</div>
+      <div class="rec-tab"        id="rec-tab-vitals"  onclick="switchRecordsTab('vitals', this)">Vitals History</div>
+      <div class="rec-tab"        id="rec-tab-ai"      onclick="switchRecordsTab('ai',     this)">AI Analyses</div>
+      <div class="rec-tab"        id="rec-tab-alerts"  onclick="switchRecordsTab('alerts', this)">Alerts</div>
+    </div>
+    <div class="rec-body" id="rec-body">
+      <div class="rec-loading">Loading&hellip;</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== AUDIT TRAIL MODAL ========== -->
+<div id="auditTrailModal" class="audit-overlay" style="display:none">
+  <div class="audit-modal">
+    <div class="audit-header">
+      <div>
+        <div class="audit-title">&#x1F6E1; HIPAA Audit Trail</div>
+        <div class="audit-subtitle">Immutable access log &middot; Admin only &middot; 7-year retention</div>
+      </div>
+      <button class="audit-close" onclick="closeAuditTrail()">&#x2715;</button>
+    </div>
+
+    <!-- Filters -->
+    <div class="audit-filters">
+      <select class="audit-filter-select" id="audit-action-filter">
+        <option value="">All Actions</option>
+        <option value="LOGIN">LOGIN</option>
+        <option value="REGISTER">REGISTER</option>
+        <option value="CREATE">CREATE</option>
+        <option value="READ">READ</option>
+        <option value="UPDATE">UPDATE</option>
+        <option value="AI_INFERENCE">AI_INFERENCE</option>
+        <option value="ALERT_ACKNOWLEDGED">ALERT_ACKNOWLEDGED</option>
+        <option value="ALERT_RESOLVED">ALERT_RESOLVED</option>
+        <option value="PHYSICIAN_REVIEW">PHYSICIAN_REVIEW</option>
+      </select>
+      <input class="audit-filter-input" id="audit-patient-filter" type="text" placeholder="Patient ID&hellip;" style="width:220px">
+      <input class="audit-filter-input" id="audit-user-filter" type="text" placeholder="User ID&hellip;" style="width:220px">
+      <select class="audit-filter-select" id="audit-limit-filter">
+        <option value="50">50 rows</option>
+        <option value="100" selected>100 rows</option>
+        <option value="200">200 rows</option>
+        <option value="500">500 rows</option>
+      </select>
+      <button class="audit-filter-btn" onclick="loadAuditLogs()">Apply</button>
+      <button class="audit-export-btn" onclick="exportAuditCsv()">&#x2B07; Export CSV</button>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="audit-stats" id="audit-stats">
+      Rows: <span id="audit-count">&mdash;</span> &nbsp;&middot;&nbsp;
+      Last refreshed: <span id="audit-refreshed">&mdash;</span>
+    </div>
+
+    <!-- Table -->
+    <div class="audit-body" id="audit-body">
+      <div class="audit-empty">Loading&hellip;</div>
+    </div>
+
+    <div class="audit-footer" id="audit-footer">
+      All access events are cryptographically signed and cannot be modified or deleted.
+    </div>
+  </div>
+</div>
+
+<!-- ========== RECORD VITALS MODAL ========== -->
+<div id="recordVitalsModal" class="rv-overlay" style="display:none">
+  <div class="rv-modal">
+    <div class="rv-header">
+      <div>
+        <div class="rv-title">&#x1F4DF; Record Vital Signs</div>
+        <div class="rv-subtitle" id="rv-subtitle">Select a patient first</div>
+      </div>
+      <button class="rv-close" onclick="closeRecordVitals()">&#x2715;</button>
+    </div>
+
+    <div class="rv-body">
+      <!-- Core vitals -->
+      <div class="rv-section">
+        <div class="rv-section-title">Core Vitals</div>
+        <div class="rv-grid-4">
+          <div class="rv-field">
+            <label class="rv-label">Heart Rate</label>
+            <input class="rv-input" id="rv-hr" type="number" min="0" max="300" step="1" placeholder="bpm">
+            <span class="rv-hint">0 &ndash; 300 bpm</span>
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">SpO&#x2082;</label>
+            <input class="rv-input" id="rv-spo2" type="number" min="0" max="100" step="0.1" placeholder="%">
+            <span class="rv-hint">0 &ndash; 100 %</span>
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Systolic BP</label>
+            <input class="rv-input" id="rv-sbp" type="number" min="0" max="350" step="1" placeholder="mmHg">
+            <span class="rv-hint">0 &ndash; 350 mmHg</span>
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Diastolic BP</label>
+            <input class="rv-input" id="rv-dbp" type="number" min="0" max="250" step="1" placeholder="mmHg">
+            <span class="rv-hint">0 &ndash; 250 mmHg</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Extended vitals -->
+      <div class="rv-section">
+        <div class="rv-section-title">Extended Vitals</div>
+        <div class="rv-grid-4">
+          <div class="rv-field">
+            <label class="rv-label">Temperature</label>
+            <input class="rv-input" id="rv-temp" type="number" min="80" max="115" step="0.1" placeholder="&deg;F">
+            <span class="rv-hint">80 &ndash; 115 &deg;F</span>
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Respiratory Rate</label>
+            <input class="rv-input" id="rv-rr" type="number" min="0" max="80" step="1" placeholder="/min">
+            <span class="rv-hint">0 &ndash; 80 /min</span>
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Blood Glucose</label>
+            <input class="rv-input" id="rv-gluc" type="number" min="0" max="1000" step="1" placeholder="mg/dL">
+            <span class="rv-hint">0 &ndash; 1000 mg/dL</span>
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Pain Score &mdash; <span id="rv-pain-val" style="color:var(--teal)">&mdash;</span></label>
+            <input class="rv-slider" id="rv-pain" type="range" min="0" max="10" step="1" value=""
+                   oninput="document.getElementById('rv-pain-val').textContent = this.value + '/10'">
+            <span class="rv-hint">0 (none) &rarr; 10 (worst)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ECG -->
+      <div class="rv-section">
+        <div class="rv-section-title">ECG Derived (optional)</div>
+        <div class="rv-grid-4">
+          <div class="rv-field">
+            <label class="rv-label">QRS Duration</label>
+            <input class="rv-input" id="rv-qrs" type="number" min="0" step="0.1" placeholder="ms">
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">QTc</label>
+            <input class="rv-input" id="rv-qtc" type="number" min="0" step="0.1" placeholder="ms">
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Rhythm Label</label>
+            <input class="rv-input" id="rv-rhythm" type="text" placeholder="e.g. Sinus Rhythm">
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">PR Interval</label>
+            <input class="rv-input" id="rv-pr" type="number" min="0" step="0.1" placeholder="ms">
+          </div>
+        </div>
+      </div>
+
+      <!-- Metadata -->
+      <div class="rv-section" style="margin-bottom:0">
+        <div class="rv-section-title">Recording Metadata</div>
+        <div class="rv-grid-2">
+          <div class="rv-field">
+            <label class="rv-label">Notes</label>
+            <input class="rv-input" id="rv-notes" type="text" placeholder="Optional clinical notes">
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Recorded By (Bot ID)</label>
+            <input class="rv-input" id="rv-bot" type="text" value="VitaBot-Unit-01" placeholder="VitaBot-Unit-01">
+          </div>
+          <div class="rv-field">
+            <label class="rv-label">Sensor Quality (0&ndash;1)</label>
+            <input class="rv-input" id="rv-quality" type="number" min="0" max="1" step="0.01" value="1.0">
+          </div>
+          <div class="rv-field" style="justify-content:flex-end">
+            <label class="rv-check-row" for="rv-artifact">
+              <input type="checkbox" id="rv-artifact">
+              <span class="rv-check-label">Artifact / motion artefact flagged</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result panel (shown after success) -->
+    <div class="rv-result" id="rv-result">
+      <div class="rv-result-title">&#x2713; Vitals saved &mdash; AI analysis complete</div>
+      <div class="rv-result-grid">
+        <div class="rv-result-card">
+          <div class="rv-result-label">AI Confidence</div>
+          <div class="rv-result-val" id="rvr-confidence">&mdash;</div>
+        </div>
+        <div class="rv-result-card">
+          <div class="rv-result-label">Differentials</div>
+          <div class="rv-result-val" id="rvr-differentials">&mdash;</div>
+        </div>
+        <div class="rv-result-card">
+          <div class="rv-result-label">Alerts Triggered</div>
+          <div class="rv-result-val" id="rvr-alerts">&mdash;</div>
+        </div>
+        <div class="rv-result-card">
+          <div class="rv-result-label">Recorded At</div>
+          <div class="rv-result-val" id="rvr-time" style="font-size:11px">&mdash;</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rv-footer">
+      <button class="rv-submit" id="rv-submit-btn" onclick="submitVitals()">Save Vitals &amp; Run AI Analysis</button>
+      <button class="rv-cancel" onclick="closeRecordVitals()">Cancel</button>
+      <span class="rv-error" id="rv-error"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TREND ANALYSIS MODAL ========== -->
+<div id="trendModal" class="trend-overlay" style="display:none">
+  <div class="trend-modal">
+    <div class="trend-header">
+      <div>
+        <div class="trend-title">&#x1F4C8; Trend Analysis</div>
+        <div class="trend-subtitle" id="trend-subtitle">Select a patient to view trends</div>
+      </div>
+      <button class="trend-close" onclick="closeTrendAnalysis()">&#x2715;</button>
+    </div>
+
+    <!-- Time range controls -->
+    <div class="trend-controls">
+      <span class="trend-controls-label">Window</span>
+      <button class="trend-time-btn" onclick="setTrendHours(1,  this)">1h</button>
+      <button class="trend-time-btn" onclick="setTrendHours(6,  this)">6h</button>
+      <button class="trend-time-btn active" onclick="setTrendHours(24, this)">24h</button>
+      <button class="trend-time-btn" onclick="setTrendHours(48, this)">48h</button>
+      <button class="trend-time-btn" onclick="setTrendHours(72, this)">72h</button>
+      <button class="trend-time-btn" onclick="setTrendHours(168,this)">7d</button>
+      <button class="trend-refresh-btn" onclick="loadTrendData()">&#x21BB; Refresh</button>
+      <span class="trend-refreshed" id="trend-refreshed"></span>
+    </div>
+
+    <!-- 6 charts -->
+    <div class="trend-charts-grid" id="trend-charts-grid">
+      <!-- Heart Rate -->
+      <div class="trend-chart-card">
+        <div class="trend-chart-header">
+          <div class="trend-chart-label">Heart Rate</div>
+          <div class="trend-chart-last" id="tlast-hr" style="color:#ff6b8a">&mdash;</div>
+        </div>
+        <canvas class="trend-canvas" id="tc-hr"></canvas>
+        <div class="trend-chart-mini-stats" id="tms-hr"></div>
+      </div>
+      <!-- SpO2 -->
+      <div class="trend-chart-card">
+        <div class="trend-chart-header">
+          <div class="trend-chart-label">SpO&#x2082;</div>
+          <div class="trend-chart-last" id="tlast-spo2" style="color:#00d2c8">&mdash;</div>
+        </div>
+        <canvas class="trend-canvas" id="tc-spo2"></canvas>
+        <div class="trend-chart-mini-stats" id="tms-spo2"></div>
+      </div>
+      <!-- Blood Pressure -->
+      <div class="trend-chart-card">
+        <div class="trend-chart-header">
+          <div class="trend-chart-label">Blood Pressure</div>
+          <div class="trend-chart-last" id="tlast-bp" style="color:#ffa500">&mdash;</div>
+        </div>
+        <div class="trend-bp-legend">
+          <span><span class="trend-bp-dot" style="background:#ffa500"></span>Systolic</span>
+          <span><span class="trend-bp-dot" style="background:#6495ed"></span>Diastolic</span>
+        </div>
+        <canvas class="trend-canvas" id="tc-bp"></canvas>
+        <div class="trend-chart-mini-stats" id="tms-bp"></div>
+      </div>
+      <!-- Temperature -->
+      <div class="trend-chart-card">
+        <div class="trend-chart-header">
+          <div class="trend-chart-label">Temperature</div>
+          <div class="trend-chart-last" id="tlast-temp" style="color:#ff8c42">&mdash;</div>
+        </div>
+        <canvas class="trend-canvas" id="tc-temp"></canvas>
+        <div class="trend-chart-mini-stats" id="tms-temp"></div>
+      </div>
+      <!-- Respiratory Rate -->
+      <div class="trend-chart-card">
+        <div class="trend-chart-header">
+          <div class="trend-chart-label">Respiratory Rate</div>
+          <div class="trend-chart-last" id="tlast-rr" style="color:#a8e6cf">&mdash;</div>
+        </div>
+        <canvas class="trend-canvas" id="tc-rr"></canvas>
+        <div class="trend-chart-mini-stats" id="tms-rr"></div>
+      </div>
+      <!-- Blood Glucose -->
+      <div class="trend-chart-card">
+        <div class="trend-chart-header">
+          <div class="trend-chart-label">Blood Glucose</div>
+          <div class="trend-chart-last" id="tlast-gluc" style="color:#ffe066">&mdash;</div>
+        </div>
+        <canvas class="trend-canvas" id="tc-gluc"></canvas>
+        <div class="trend-chart-mini-stats" id="tms-gluc"></div>
+      </div>
+    </div>
+
+    <!-- Summary stats table -->
+    <div class="trend-stats-section">
+      <div class="trend-stats-label">Summary Statistics</div>
+      <div id="trend-stats-body"><div class="trend-empty" style="padding:20px">Load trend data to see statistics.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MEDICATION LOG MODAL ========== -->
+<div id="medLogModal" class="med-overlay" style="display:none">
+  <div class="med-modal">
+    <div class="med-header">
+      <div>
+        <div class="med-title">&#x1F4CB; Medication Log</div>
+        <div class="med-subtitle" id="med-patient-subtitle">Select a patient to view medications</div>
+      </div>
+      <button class="med-close" onclick="closeMedLog()">&#x2715;</button>
+    </div>
+
+    <!-- Prescribe form (collapsed by default) -->
+    <div class="med-form" id="med-prescribe-form">
+      <div class="med-form-title">Prescribe New Medication</div>
+      <div class="med-form-grid">
+        <div class="med-form-field">
+          <label class="med-form-label">Medication Name *</label>
+          <input class="med-form-input" id="mf-name" type="text" placeholder="e.g. Metoprolol">
+        </div>
+        <div class="med-form-field">
+          <label class="med-form-label">Dosage *</label>
+          <input class="med-form-input" id="mf-dosage" type="text" placeholder="e.g. 50 mg">
+        </div>
+        <div class="med-form-field">
+          <label class="med-form-label">Route *</label>
+          <select class="med-form-select" id="mf-route">
+            <option value="oral">Oral</option>
+            <option value="iv">IV</option>
+            <option value="im">IM</option>
+            <option value="subcut">Subcutaneous</option>
+            <option value="topical">Topical</option>
+            <option value="inhaled">Inhaled</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="med-form-field">
+          <label class="med-form-label">Frequency *</label>
+          <input class="med-form-input" id="mf-frequency" type="text" placeholder="e.g. every 8 hours">
+        </div>
+        <div class="med-form-field">
+          <label class="med-form-label">Start Date</label>
+          <input class="med-form-input" id="mf-start" type="datetime-local">
+        </div>
+        <div class="med-form-field">
+          <label class="med-form-label">End Date</label>
+          <input class="med-form-input" id="mf-end" type="datetime-local">
+        </div>
+      </div>
+      <div class="med-form-field" style="margin-top:12px">
+        <label class="med-form-label">Notes</label>
+        <input class="med-form-input" id="mf-notes" type="text" placeholder="Optional clinical notes">
+      </div>
+      <div class="med-form-actions">
+        <button class="med-form-submit" id="mf-submit" onclick="submitPrescription()">Prescribe</button>
+        <button class="med-form-cancel" onclick="togglePrescribeForm(false)">Cancel</button>
+      </div>
+      <div class="med-form-error" id="mf-error"></div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="med-toolbar">
+      <select class="med-filter-select" id="med-status-filter" onchange="loadMedications()">
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="on_hold">On Hold</option>
+        <option value="completed">Completed</option>
+        <option value="discontinued">Discontinued</option>
+      </select>
+      <span id="med-count" style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)"></span>
+      <button class="med-add-btn" id="med-prescribe-btn" onclick="togglePrescribeForm(true)">&#xFF0B; Prescribe</button>
+    </div>
+
+    <!-- Table -->
+    <div class="med-body" id="med-body">
+      <div class="med-empty">Loading&hellip;</div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
